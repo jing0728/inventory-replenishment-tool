@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- ═══════════════════ PRINT HEADER ═══════════════════ -->
+<div id="order-form">
+  <table class="order-header-table" id="header-table">
+    <tbody>
+      <tr>
+        <td class="label-cell">Replenish Order<br><span style="font-size:11px">(补货单)</span></td>
+        <td class="label-cell">ZOE</td>
+        <td>BOX type: <span id="disp-box-type" class="field-value"></span></td>
+        <td>A+B盒: <span id="disp-ab" class="field-value"></span>层</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td></td>
+        <td>Account# <span id="disp-account" class="field-value"></span></td>
+        <td>C+D盒: <span id="disp-cd" class="field-value"></span>层</td>
+      </tr>
+      <tr>
+        <td>FCS 补 FCS</td>
+        <td>SO: <span id="disp-so" class="field-value"></span></td>
+        <td>filleddate: <span id="disp-date" class="field-value"></span></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ═══════════════════ ITEMS TABLE ═══════════════════ -->
+  <table class="items-table" id="items-table">
+    <thead>
+      <tr>
+        <th>Part#</th>
+        <th>Order</th>
+        <th>location</th>
+        <th>notes</th>
+      </tr>
+    </thead>
+    <tbody id="items-tbody">
+      <!-- filled by JS -->
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════════════════ CONTROLS (hidden on print) ═══════════════════ -->
+<div class="no-print mt-3">
+
+  <div class="row g-3 mb-3">
+    <!-- Account# input -->
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">Account #</label>
+      <input type="text" id="inp-account" class="form-control" placeholder="e.g. 2931">
+    </div>
+    <!-- SO# input -->
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">SO #</label>
+      <input type="text" id="inp-so" class="form-control" placeholder="Sales Order #">
+    </div>
+    <!-- Replenishment rate -->
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">Replenishment Rate %</label>
+      <input type="number" id="inp-rate" class="form-control" value="95" min="1" max="100">
+    </div>
+    <!-- Buttons -->
+    <div class="col-md-4 d-flex align-items-end gap-2">
+      <button class="btn btn-primary" onclick="lookupAccount()">Lookup Account</button>
+      <button class="btn btn-warning" onclick="clearForm()">Clear</button>
+      <button class="btn btn-success" onclick="window.print()">🖨 Print</button>
+    </div>
+  </div>
+
+  <!-- NetSuite paste area -->
+  <div class="row mb-2">
+    <div class="col-12">
+      <label class="form-label fw-semibold">Paste NetSuite Fulfillment Text</label>
+      <textarea id="netsuite-text" class="form-control font-monospace" rows="8"
+        placeholder="Paste NetSuite item fulfillment text here..."></textarea>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mb-3">
+    <button class="btn btn-primary" onclick="parseNetSuite()">Parse Items</button>
+    <button class="btn btn-secondary" onclick="calculateReplenishment()">Calculate Replenishment</button>
+    <span id="parse-status" class="align-self-center text-muted"></span>
+  </div>
+
+  <!-- Alert area -->
+  <div id="alert-area"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Set today's date on load
+  document.getElementById('disp-date').textContent = '{{ today }}';
+
+  // SO# input → update display
+  document.getElementById('inp-so').addEventListener('input', function() {
+    document.getElementById('disp-so').textContent = this.value;
+  });
+
+  // Account# input → update display on Enter
+  document.getElementById('inp-account').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') lookupAccount();
+  });
+</script>
+{% endblock %}

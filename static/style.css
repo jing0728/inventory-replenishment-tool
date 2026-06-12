@@ -1,0 +1,76 @@
+/* ── Order Header Table ─────────────────────────────────────── */
+.order-header-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0;
+  font-size: 13px;
+}
+.order-header-table td {
+  border: 1px solid #000;
+  padding: 5px 8px;
+  min-width: 120px;
+}
+.order-header-table .label-cell {
+  font-weight: bold;
+  background: #f5f5f5;
+}
+.field-value {
+  font-weight: bold;
+  color: #0d47a1;
+}
+
+/* ── Items Table ────────────────────────────────────────────── */
+.items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0;
+  font-size: 13px;
+}
+.items-table th,
+.items-table td {
+  border: 1px solid #000;
+  padding: 4px 8px;
+  min-height: 22px;
+}
+.items-table th {
+  background: #e0e0e0;
+  text-align: center;
+  font-weight: bold;
+}
+.items-table td:first-child { width: 120px; }
+.items-table td:nth-child(2) { width: 80px; text-align: center; }
+.items-table td:nth-child(3) { width: 150px; }
+.items-table td:nth-child(4) { }
+
+/* editable cells */
+.items-table td[contenteditable="true"]:focus {
+  outline: 2px solid #1565c0;
+  background: #e3f2fd;
+}
+
+/* empty rows for print padding */
+.empty-row td { height: 22px; }
+
+/* notes coloring */
+.note-mp    { color: #1565c0; }
+.note-az    { color: #e65100; }
+.note-short { color: #c62828; }
+.note-nr    { color: #6a1b9a; }
+
+/* ── Print Styles ───────────────────────────────────────────── */
+@media print {
+  .no-print { display: none !important; }
+  body { font-size: 11px; }
+  .container-fluid { padding: 0 !important; }
+  #order-form { margin: 0; }
+  .order-header-table td,
+  .items-table th,
+  .items-table td {
+    border: 1px solid #000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .order-header-table .label-cell { background: #f5f5f5 !important; }
+  .items-table th { background: #e0e0e0 !important; }
+  .field-value { color: #000 !important; }
+}

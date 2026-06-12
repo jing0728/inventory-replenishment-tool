@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mb-3">Data Management</h4>
+
+<!-- Stats row -->
+<div id="stats-row" class="row g-3 mb-4">
+  <div class="col-auto"><span class="badge bg-secondary fs-6" id="stat-customers">Customers: —</span></div>
+  <div class="col-auto"><span class="badge bg-primary fs-6" id="stat-fcs">FCS Items: —</span></div>
+  <div class="col-auto"><span class="badge bg-info text-dark fs-6" id="stat-mp">MP Items: —</span></div>
+  <div class="col-auto"><span class="badge bg-warning text-dark fs-6" id="stat-az">AZ Items: —</span></div>
+  <div class="col-auto"><span class="badge bg-success fs-6" id="stat-locs">Locations: —</span></div>
+  <div class="col-auto"><span class="badge bg-danger fs-6" id="stat-nr">Non-Replenishable: —</span></div>
+</div>
+
+<div class="row g-4">
+
+  <!-- Customer Data -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-bold">Customer Data (Customers.xls)</div>
+      <div class="card-body">
+        <p class="text-muted small">Upload the NetSuite Customers export. Extracts Account#, Box Type, A+B/C+D layers from Account Notes.</p>
+        <form onsubmit="uploadFile(event, '/api/upload_customers', 'customers-result')">
+          <input type="file" class="form-control mb-2" name="file" accept=".xls,.xlsx" required>
+          <button class="btn btn-primary btn-sm">Upload</button>
+          <span id="customers-result" class="ms-2 text-success"></span>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- FCS Inventory -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-bold">FCS Inventory</div>
+      <div class="card-body">
+        <p class="text-muted small">Upload NetSuite inventory export for the FCS warehouse (CSV or XLSX). Needs Part# and On Hand columns.</p>
+        <form onsubmit="uploadInventory(event, 'FCS', 'fcs-result')">
+          <input type="file" class="form-control mb-2" name="file" accept=".csv,.xlsx" required>
+          <button class="btn btn-primary btn-sm">Upload</button>
+          <span id="fcs-result" class="ms-2 text-success"></span>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MP Inventory -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-bold">MP Inventory</div>
+      <div class="card-body">
+        <p class="text-muted small">Upload NetSuite inventory export for the MP warehouse.</p>
+        <form onsubmit="uploadInventory(event, 'MP', 'mp-result')">
+          <input type="file" class="form-control mb-2" name="file" accept=".csv,.xlsx" required>
+          <button class="btn btn-primary btn-sm">Upload</button>
+          <span id="mp-result" class="ms-2 text-success"></span>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- AZ Inventory -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-bold">AZ Inventory</div>
+      <div class="card-body">
+        <p class="text-muted small">Upload NetSuite inventory export for the AZ warehouse.</p>
+        <form onsubmit="uploadInventory(event, 'AZ', 'az-result')">
+          <input type="file" class="form-control mb-2" name="file" accept=".csv,.xlsx" required>
+          <button class="btn btn-primary btn-sm">Upload</button>
+          <span id="az-result" class="ms-2 text-success"></span>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location Data -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-bold">Location Data</div>
+      <div class="card-body">
+        <p class="text-muted small">Upload Excel/CSV with Part# and Location (bin/shelf) columns.</p>
+        <form onsubmit="uploadFile(event, '/api/upload_locations', 'loc-result')">
+          <input type="file" class="form-control mb-2" name="file" accept=".csv,.xlsx" required>
+          <button class="btn btn-primary btn-sm">Upload</button>
+          <span id="loc-result" class="ms-2 text-success"></span>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Replenishable Parts -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-bold">Non-Replenishable Parts</div>
+      <div class="card-body">
+        <div class="input-group mb-2">
+          <input type="text" id="nr-part" class="form-control" placeholder="Part#" style="max-width:140px">
+          <input type="text" id="nr-reason" class="form-control" placeholder="Reason (optional)">
+          <button class="btn btn-danger" onclick="addNonRep()">Add</button>
+        </div>
+        <div id="nr-list" style="max-height:200px;overflow-y:auto;">
+          <table class="table table-sm table-striped mb-0" id="nr-table">
+            <thead><tr><th>Part#</th><th>Reason</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  loadStats();
+  loadNonRep();
+
+  function loadStats() {
+    fetch('/api/stats').then(r => r.json()).then(d => {
+      document.getElementById('stat-customers').textContent = `Customers: ${d.customers}`;
+      document.getElementById('stat-fcs').textContent = `FCS Items: ${d.fcs}`;
+      document.getElementById('stat-mp').textContent = `MP Items: ${d.mp}`;
+      document.getElementById('stat-az').textContent = `AZ Items: ${d.az}`;
+      document.getElementById('stat-locs').textContent = `Locations: ${d.locations}`;
+      document.getElementById('stat-nr').textContent = `Non-Replenishable: ${d.non_replenishable}`;
+    });
+  }
+
+  async function uploadFile(e, url, resultId) {
+    e.preventDefault();
+    const form = e.target;
+    const fd = new FormData(form);
+    const el = document.getElementById(resultId);
+    el.textContent = 'Uploading…';
+    el.className = 'ms-2 text-muted';
+    try {
+      const res = await fetch(url, { method: 'POST', body: fd });
+      const d = await res.json();
+      if (d.error) { el.textContent = '✗ ' + d.error; el.className = 'ms-2 text-danger'; }
+      else { el.textContent = `✓ ${d.imported} records imported`; el.className = 'ms-2 text-success'; }
+    } catch(err) {
+      el.textContent = '✗ Error'; el.className = 'ms-2 text-danger';
+    }
+    loadStats();
+  }
+
+  async function uploadInventory(e, warehouse, resultId) {
+    e.preventDefault();
+    const form = e.target;
+    const fd = new FormData(form);
+    fd.append('warehouse', warehouse);
+    const el = document.getElementById(resultId);
+    el.textContent = 'Uploading…';
+    el.className = 'ms-2 text-muted';
+    try {
+      const res = await fetch('/api/upload_inventory', { method: 'POST', body: fd });
+      const d = await res.json();
+      if (d.error) { el.textContent = '✗ ' + d.error; el.className = 'ms-2 text-danger'; }
+      else { el.textContent = `✓ ${d.imported} items imported`; el.className = 'ms-2 text-success'; }
+    } catch(err) {
+      el.textContent = '✗ Error'; el.className = 'ms-2 text-danger';
+    }
+    loadStats();
+  }
+
+  async function addNonRep() {
+    const pn = document.getElementById('nr-part').value.trim();
+    const reason = document.getElementById('nr-reason').value.trim();
+    if (!pn) return;
+    await fetch('/api/non_replenishable', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({part_num: pn, reason})
+    });
+    document.getElementById('nr-part').value = '';
+    document.getElementById('nr-reason').value = '';
+    loadNonRep();
+    loadStats();
+  }
+
+  async function deleteNonRep(pn) {
+    await fetch(`/api/non_replenishable/${encodeURIComponent(pn)}`, {method: 'DELETE'});
+    loadNonRep();
+    loadStats();
+  }
+
+  async function loadNonRep() {
+    const res = await fetch('/api/non_replenishable');
+    const list = await res.json();
+    const tbody = document.querySelector('#nr-table tbody');
+    tbody.innerHTML = '';
+    list.forEach(item => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${item.part_num}</td><td>${item.reason || ''}</td>
+        <td><button class="btn btn-sm btn-outline-danger py-0" onclick="deleteNonRep('${item.part_num}')">✕</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+</script>
+{% endblock %}
